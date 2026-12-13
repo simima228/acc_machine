@@ -55,8 +55,10 @@ for width, names in (
     (0, "HALT LOAD_ACC NOT CLV CLC SHR LDB_ACC PUSH POP RET IRET EI DI"),
     (1, "LOAD STORE"),
     (2, "ADD SUB MUL DIV REM SHIFTL SHIFTR AND OR XOR ADC"),
-    (4, "LOAD_IMM LOAD_ADDR"
-        " STORE_ADDR STORE_IND JMP BEQZ BNEZ BGTZ BGEZ BLTZ BVS BVC BCS BCC STB_IND LD_SP ST_SP CALL"),
+    (
+        4,
+        "LOAD_IMM LOAD_ADDR STORE_ADDR STORE_IND JMP BEQZ BNEZ BGTZ BGEZ BLTZ BVS BVC BCS BCC STB_IND LD_SP ST_SP CALL",
+    ),
 ):
     for name in names.split():
         _OPERAND_BYTES[Opcode[name]] = width
@@ -82,7 +84,7 @@ def encode_instruction(opcode, operand=None):
 def imem_window(memory, ip):
     if not 0 <= ip < len(memory):
         raise ValueError(f"instruction address out of range: {ip:#x}")
-    return memory[ip:ip + 5]
+    return memory[ip : ip + 5]
 
 
 def format_decoder(window, ip):

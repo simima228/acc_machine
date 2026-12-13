@@ -1,10 +1,10 @@
 import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 
 from loader import load_image
-import logging
 
 
 def main():
@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--input", type=Path, help="path to json schedule")
     parser.add_argument("--trace", type=Path, help="path to log")
     parser.add_argument("--no-cache", action="store_true", help="disable cache")
+    parser.add_argument("--limit", type=int, help="maximum number of ticks")
     args = parser.parse_args()
 
     schedule = []
@@ -34,7 +35,7 @@ def main():
     try:
         machine = load_image(args.image, input_schedule=schedule)
         machine.cache_enabled = not args.no_cache
-        machine.run()
+        machine.run(limit=args.limit)
         sys.stdout.buffer.write(machine.output)
     except (OSError, ValueError) as error:
         parser.error(str(error))

@@ -3,6 +3,9 @@ __pycache__/
 *.pyc
 *.pyo
 .idea/
+.mypy_cache/
+.ruff_cache/
+.venv/
 
 /bins/
 /hexes/

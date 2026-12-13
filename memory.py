@@ -1,6 +1,5 @@
 from collections import namedtuple
 
-
 INPUT_ADDR = 0x80
 OUTPUT_ADDR = 0x84
 WORD_BYTES = 4
@@ -49,7 +48,7 @@ def write_aligner(write_data, word_size):
 
 def ram_read(dmem, word_addr):
     start = word_addr << 2
-    return int.from_bytes(dmem[start:start + WORD_BYTES], "big")
+    return int.from_bytes(dmem[start : start + WORD_BYTES], "big")
 
 
 def ram_write(dmem, word_addr, ram_data, byte_mask):

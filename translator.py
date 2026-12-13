@@ -5,18 +5,47 @@ from pathlib import Path
 
 from isa import Opcode, encode_instruction
 from loader import encode_image, image_listing
-from machine import INPUT_ADDR, OUTPUT_ADDR, STACK_BASE, VECTOR, WORD_BYTES
-
+from machine import STACK_BASE, VECTOR
+from memory import INPUT_ADDR, OUTPUT_ADDR, WORD_BYTES
 
 BINARY = {
-    "+": Opcode.ADD, "-": Opcode.SUB, "*": Opcode.MUL, "/": Opcode.DIV,
-    "rem": Opcode.REM, "logand": Opcode.AND, "logior": Opcode.OR,
-    "logxor": Opcode.XOR, "shiftl": Opcode.SHIFTL, "shiftr": Opcode.SHIFTR,
+    "+": Opcode.ADD,
+    "-": Opcode.SUB,
+    "*": Opcode.MUL,
+    "/": Opcode.DIV,
+    "rem": Opcode.REM,
+    "logand": Opcode.AND,
+    "logior": Opcode.OR,
+    "logxor": Opcode.XOR,
+    "shiftl": Opcode.SHIFTL,
+    "shiftr": Opcode.SHIFTR,
 }
 COMPARE = {"=", "!=", "<", ">", "<=", ">="}
-FORMS = {"defun", "defvar", "on-input", "if", "while", "let", "setq", "progn",
-         "buffer", "read-byte", "write-byte", "byte-at", "word-at", "set-byte",
-         "set-word", "enable-input", "disable-input", "halt", "lognot"} | BINARY.keys() | COMPARE
+FORMS = (
+    {
+        "defun",
+        "defvar",
+        "on-input",
+        "if",
+        "while",
+        "let",
+        "setq",
+        "progn",
+        "buffer",
+        "read-byte",
+        "write-byte",
+        "byte-at",
+        "word-at",
+        "set-byte",
+        "set-word",
+        "enable-input",
+        "disable-input",
+        "halt",
+        "lognot",
+    }
+    | BINARY.keys()
+    | COMPARE
+)
 
 ACC_BINDING = object()
 
@@ -51,8 +80,14 @@ class StringLiteral:
 
 
 ESCAPES = {
-    '"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f",
-    "n": "\n", "r": "\r", "t": "\t",
+    '"': '"',
+    "\\": "\\",
+    "/": "/",
+    "b": "\b",
+    "f": "\f",
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
 }
 
 
@@ -72,7 +107,7 @@ def read_escape(source, pos):
 
 
 def read_string(source, start):
-    chars = []
+    chars = list[str]()
     pos = start + 1
     while pos < len(source):
         char = source[pos]
@@ -190,7 +225,7 @@ class Compiler:
         word = literal & 0xFFFFFFFF
         if word not in self.add_constants:
             addr = self.allocate(WORD_BYTES)
-            self.data[addr:addr + WORD_BYTES] = word.to_bytes(WORD_BYTES, "big")
+            self.data[addr : addr + WORD_BYTES] = word.to_bytes(WORD_BYTES, "big")
             self.add_constants[word] = addr
         return self.add_constants[word]
 
@@ -261,9 +296,14 @@ class Compiler:
             self.expression(initializer, env)
             self.jump_if_false(expr[2], {**env, name: ACC_BINDING}, no)
             return
-        if (isinstance(expr, list) and len(expr) == 4 and expr[0] == "if"
-                and isinstance(expr[1], str) and env.get(expr[1]) is ACC_BINDING
-                and expr[3] == expr[1]):
+        if (
+            isinstance(expr, list)
+            and len(expr) == 4
+            and expr[0] == "if"
+            and isinstance(expr[1], str)
+            and env.get(expr[1]) is ACC_BINDING
+            and expr[3] == expr[1]
+        ):
             self.target(Opcode.BEQZ, no)
             self.expression(expr[2], env)
             result = expr[2]
@@ -353,9 +393,15 @@ class Compiler:
                 self.push()
             last = args[-1]
             loop_slot = None
-            if (not result_needed and len(args) > 1 and isinstance(last, list)
-                    and len(last) == 3 and last[0] == "setq" and isinstance(last[1], str)
-                    and env.get(last[1]) == self.acc_slot):
+            if (
+                not result_needed
+                and len(args) > 1
+                and isinstance(last, list)
+                and len(last) == 3
+                and last[0] == "setq"
+                and isinstance(last[1], str)
+                and env.get(last[1]) == self.acc_slot
+            ):
                 loop_slot = self.acc_slot
             self.mark(start)
             self.acc_slot = loop_slot
@@ -406,8 +452,7 @@ class Compiler:
             if op == "write-byte":
                 self.emit(Opcode.STORE_ADDR, OUTPUT_ADDR)
             else:
-                self.emit({"byte-at": Opcode.LDB_ACC, "word-at": Opcode.LOAD_ACC,
-                           "lognot": Opcode.NOT}[op])
+                self.emit({"byte-at": Opcode.LDB_ACC, "word-at": Opcode.LOAD_ACC, "lognot": Opcode.NOT}[op])
         elif op in ("set-byte", "set-word"):
             arity(expr, 2)
             self.expression(args[0], env)
@@ -452,7 +497,7 @@ class Compiler:
         if b"\0" in raw:
             raise ValueError("embedded null in C string")
         address = self.allocate(len(raw) + 1)
-        self.data[address:address + len(raw)] = raw
+        self.data[address : address + len(raw)] = raw
         return address
 
     def compile(self, tree, padding=None):
@@ -503,7 +548,7 @@ class Compiler:
             self.sequence(body, env)
             self.emit(Opcode.RET)
         for pos, label in self.fixups:
-            self.code[pos:pos + WORD_BYTES] = self.labels[label].to_bytes(WORD_BYTES, "big")
+            self.code[pos : pos + WORD_BYTES] = self.labels[label].to_bytes(WORD_BYTES, "big")
         return encode_image(self.code, self.data)
 
 
@@ -512,6 +557,9 @@ def translate(source, *, padding=None, symbols=None):
     forms = tree[1:] if isinstance(tree, list) and tree[:1] == ["progn"] else [tree]
     library = parse(Path(__file__).with_name("runtime.lisp").read_text(encoding="utf-8-sig"))
     helpers = {definition[1]: definition for definition in library[1:]}
+    for form in forms:
+        if isinstance(form, list) and form[:1] == ["defun"] and len(form) >= 2 and isinstance(form[1], str):
+            helpers.pop(form[1], None)
     needed = set()
 
     def find_calls(expr):
@@ -549,7 +597,8 @@ def main():
     if args.listing and (same_path(args.listing, args.output) or same_path(args.listing, args.source)):
         parser.error("--listing must have its own output path")
     try:
-        padding, symbols = {}, {}
+        padding = dict[int, int]()
+        symbols = dict[int, list[str]]()
         image = translate(args.source.read_text(encoding="utf-8-sig"), padding=padding, symbols=symbols)
         args.output.write_bytes(image)
         if args.listing:

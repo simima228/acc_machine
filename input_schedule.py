@@ -4,7 +4,7 @@ from collections import deque
 def checked_schedule(events):
     if isinstance(events, (str, bytes, dict)) or not hasattr(events, "__iter__"):
         raise ValueError("expected an input schedule of [tick, byte] pairs")
-    schedule = deque()
+    schedule = deque[tuple[int, int]]()
     min_tick = 1
     for index, event in enumerate(events):
         if not isinstance(event, (list, tuple)) or len(event) != 2:

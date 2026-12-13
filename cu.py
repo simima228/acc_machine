@@ -65,31 +65,32 @@ def irq_check(irq_pending, irq_enabled, in_interrupt):
     return irq_pending and irq_enabled and not in_interrupt
 
 
+_ACC_IN = {
+    Opcode.LOAD_IMM: AccIn.IMM,
+    Opcode.LOAD_ADDR: AccIn.MEM,
+    Opcode.LOAD: AccIn.MEM,
+    Opcode.LDB_ACC: AccIn.MEM,
+    Opcode.LOAD_ACC: AccIn.MEM,
+    Opcode.POP: AccIn.MEM,
+    Opcode.LD_SP: AccIn.MEM,
+}
+
+_ALU_OP = {
+    Opcode.ADD: ALUModes.ADD,
+    Opcode.ADC: ALUModes.ADC,
+    Opcode.SUB: ALUModes.SUB,
+    Opcode.AND: ALUModes.AND,
+    Opcode.MUL: ALUModes.MUL,
+    Opcode.DIV: ALUModes.DIV,
+    Opcode.REM: ALUModes.REM,
+    Opcode.SHIFTL: ALUModes.SHIFTL,
+    Opcode.SHIFTR: ALUModes.SHIFTR,
+    Opcode.XOR: ALUModes.XOR,
+    Opcode.OR: ALUModes.OR,
+}
+
+
 class CU:
-    _ACC_IN = {
-        Opcode.LOAD_IMM: AccIn.IMM,
-        Opcode.LOAD_ADDR: AccIn.MEM,
-        Opcode.LOAD: AccIn.MEM,
-        Opcode.LDB_ACC: AccIn.MEM,
-        Opcode.LOAD_ACC: AccIn.MEM,
-        Opcode.POP: AccIn.MEM,
-        Opcode.LD_SP: AccIn.MEM
-    }
-
-    _ALU_OP = {
-        Opcode.ADD: ALUModes.ADD,
-        Opcode.ADC: ALUModes.ADC,
-        Opcode.SUB: ALUModes.SUB,
-        Opcode.AND: ALUModes.AND,
-        Opcode.MUL: ALUModes.MUL,
-        Opcode.DIV: ALUModes.DIV,
-        Opcode.REM: ALUModes.REM,
-        Opcode.SHIFTL: ALUModes.SHIFTL,
-        Opcode.SHIFTR: ALUModes.SHIFTR,
-        Opcode.XOR: ALUModes.XOR,
-        Opcode.OR: ALUModes.OR
-    }
-
     def __init__(self):
         self.irq_enabled = False
         self.in_interrupt = False
@@ -153,7 +154,6 @@ class CU:
                 next_state = State.EXEC
 
         elif state is State.EXEC:
-
             if op is Opcode.HALT:
                 self.halt = True
                 next_state = State.HALTED
@@ -176,7 +176,7 @@ class CU:
                 self.ar_in = ArIn.IR
                 next_state = State.MEM_WRITE
 
-            elif op is Opcode.LOAD_ADDR or op in self._ALU_OP:
+            elif op is Opcode.LOAD_ADDR or op in _ALU_OP:
                 self.ar_load = True
                 self.ar_in = ArIn.IR
                 next_state = State.MEM_READ
@@ -269,6 +269,7 @@ class CU:
             next_state = State.FETCH
 
         elif state is State.WRITEBACK:
+            assert op is not None
             if op in (Opcode.POP, Opcode.RET):
                 self.alu_left_sel = AluLeft.SP
                 self.alu_right_sel = AluRight.WORD_BYTES
@@ -279,12 +280,12 @@ class CU:
                 self.ip_wr = True
             else:
                 self.acc_load = True
-                self.acc_in = AccIn.ALU if op in self._ALU_OP else self._ACC_IN[op]
+                self.acc_in = AccIn.ALU if op in _ALU_OP else _ACC_IN[op]
                 self.flags_wr = op in (Opcode.ADD, Opcode.ADC, Opcode.SUB, Opcode.MUL)
                 if self.acc_in is None:
                     raise ValueError(f"no acc source for {op.name}")
                 if self.acc_in is AccIn.ALU:
-                    self.alu_op = self._ALU_OP[op]
+                    self.alu_op = _ALU_OP[op]
             next_state = State.FETCH
 
         elif state is State.IND_ADDR:
@@ -296,7 +297,7 @@ class CU:
             next_state = State.HALTED
 
         else:
-            raise ValueError(f"unknown state")
+            raise ValueError("unknown state")
 
         return next_state
 

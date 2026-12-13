@@ -49,7 +49,10 @@ class ALU:
                 return (-magnitude if x < 0 else magnitude) & 0xFFFFFFFF, 0, False
             if x == -(1 << 31) and y == -1:
                 raise ValueError("integer overflow")
-            return (x // y) & 0xFFFFFFFF, 0, False
+            quotient = abs(x) // abs(y)
+            if (x < 0) != (y < 0):
+                quotient = -quotient
+            return quotient & 0xFFFFFFFF, 0, False
         elif mode is ALUModes.SHIFTL:
             return (a << (b & 31)) & 0xFFFFFFFF, 0, False
         elif mode is ALUModes.SHIFTR:

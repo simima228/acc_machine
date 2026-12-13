@@ -59,8 +59,9 @@ def ram_command_decoder(ram_rd, ram_wr, cache_enabled, hit, idle, last):
     wait_sel = WaitSel.DEC
     if idle:
         wait_sel = WaitSel.MISS if ram_rd and cache_enabled else WaitSel.RAM
-    return RamControl(wait_sel=wait_sel, wait_we=wait_we, ram_ready=ram_ready,
-                      ram_en=ram_en, ram_we=ram_we, line_wr=line_wr)
+    return RamControl(
+        wait_sel=wait_sel, wait_we=wait_we, ram_ready=ram_ready, ram_en=ram_en, ram_we=ram_we, line_wr=line_wr
+    )
 
 
 def dec4(value):

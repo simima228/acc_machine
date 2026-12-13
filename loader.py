@@ -1,20 +1,20 @@
 from pathlib import Path
 
-from machine import Machine, STACK_BASE
 from isa import IMAGE_SIGNATURE, decode_instruction
+from machine import STACK_BASE, Machine
 
 
 def split_image(raw):
     compact = raw.startswith(IMAGE_SIGNATURE)
     if compact:
-        raw = raw[len(IMAGE_SIGNATURE):]
+        raw = raw[len(IMAGE_SIGNATURE) :]
     if len(raw) < 4:
         raise ValueError("header incomplete")
     code_size = int.from_bytes(raw[:4], "big")
     if code_size == 0 or (not compact and code_size % 4 != 0) or code_size > len(raw) - 4:
         raise ValueError("invalid code size")
-    code = raw[4:4 + code_size]
-    data = raw[4 + code_size:]
+    code = raw[4 : 4 + code_size]
+    data = raw[4 + code_size :]
     if len(data) > STACK_BASE:
         raise ValueError("data image overlaps reserved stack")
     return compact, code, data
@@ -23,7 +23,7 @@ def split_image(raw):
 def load_image(path, input_schedule=()):
     compact, code, data = split_image(Path(path).read_bytes())
     m = Machine(code, input_schedule=input_schedule, compact=compact)
-    m.dmem[:len(data)] = data
+    m.dmem[: len(data)] = data
     return m
 
 
@@ -47,10 +47,9 @@ def image_listing(image, padding=None, symbols=None):
                 raise ValueError(f"invalid padding at {ip:#x}")
             ip = end
             continue
-        for name in symbols.get(ip, ()):
-            lines.append(f"{name}:")
+        lines.extend(f"{name}:" for name in symbols.get(ip, ()))
         op, operand, size = decode_instruction(code, ip)
-        raw = code[ip:ip + size].hex(" ")
+        raw = code[ip : ip + size].hex(" ")
         arg = ""
         if size > 1:
             sign = "-" if operand < 0 else ""
@@ -61,7 +60,7 @@ def image_listing(image, padding=None, symbols=None):
         ip += size
     lines.append(".data")
     for addr in range(0, len(data), 16):
-        row = data[addr:addr + 16]
+        row = data[addr : addr + 16]
         if any(row):
             lines.append(f"0x{addr:04X}  {row.hex(' ')}")
     return "\n".join(lines) + "\n"

@@ -1285,6 +1285,14 @@
         <mxCell id="13" parent="1" style="text;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#17111d;spacing=0;labelBackgroundColor=none;strokeColor=none;fillColor=#d3a2ff;" value="mem_read, mem_write" vertex="1">
           <mxGeometry height="17" width="156.96" x="34.519999999999996" y="219.5" as="geometry" />
         </mxCell>
+        <mxCell id="decoder-size-in" edge="1" parent="1" style="edgeStyle=none;rounded=0;strokeColor=#d3a2ff;strokeWidth=1.4;jumpStyle=sharp;jumpSize=6;endArrow=block;endSize=7;dashed=1;dashPattern=3 3;entryX=0.0;entryY=0.48;entryPerimeter=0;" target="3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="16" y="191" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decoder-size-label" parent="1" style="text;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#17111d;spacing=0;labelBackgroundColor=none;strokeColor=none;fillColor=#d3a2ff;" value="word_size" vertex="1">
+          <mxGeometry height="17" width="78.56" x="73.72" y="182.5" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

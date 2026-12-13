@@ -8,9 +8,8 @@ import yaml
 
 from cu import State
 from loader import image_listing, load_image
-from machine import INPUT_ADDR, OUTPUT_ADDR
+from memory import INPUT_ADDR, OUTPUT_ADDR
 from translator import translate
-
 
 ROOT = Path(__file__).parent
 GOLDEN = ROOT / "golden"
@@ -21,7 +20,7 @@ CASES = {
     "factorial": ([], "120"),
     "add64": ([], "1 0"),
     "interrupt_overrun": (
-        list(enumerate(b"ABCDEFGHIJKLMNOPQ", start=1)) + [(100, 90), (500, 10)],
+        [*enumerate(b"ABCDEFGHIJKLMNOPQ", start=1), (100, 90), (500, 10)],
         "ABCDEFGHIJKLMNOPZ",
     ),
     "cat": ([(4, 65), (85, 66), (230, 0)], "AB"),
@@ -36,7 +35,8 @@ CASES = {
 def snapshot(name, cache_enabled=True):
     schedule, expected = CASES[name]
     source = (ROOT / "examples" / f"{name}.lisp").read_text(encoding="utf-8-sig")
-    padding, symbols = {}, {}
+    padding = dict[int, int]()
+    symbols = dict[int, list[str]]()
     image = translate(source, padding=padding, symbols=symbols)
     with TemporaryDirectory() as directory:
         path = Path(directory) / "program.bin"
@@ -45,7 +45,7 @@ def snapshot(name, cache_enabled=True):
         machine.cache_enabled = cache_enabled
 
     selected = {}
-    tail = deque(maxlen=TRACE_WINDOW)
+    tail = deque[tuple[int, str]](maxlen=TRACE_WINDOW)
     instructions = 0
     while machine.state is not State.HALTED:
         if machine.ticks >= 250000:
@@ -66,11 +66,15 @@ def snapshot(name, cache_enabled=True):
     if machine.overruns != expected_overruns:
         raise ValueError(f"{name}: expected {expected_overruns} overruns, got {machine.overruns}")
     return {
-        "source": LiteralBlock(source), "input": [list(pair) for pair in schedule],
-        "output": output, "listing": LiteralBlock(image_listing(image, padding, symbols)),
+        "source": LiteralBlock(source),
+        "input": [list(pair) for pair in schedule],
+        "output": output,
+        "listing": LiteralBlock(image_listing(image, padding, symbols)),
         "cache_enabled": cache_enabled,
-        "ticks": machine.ticks, "instructions": instructions,
-        "cache_hits": machine.cache_hits, "cache_misses": machine.cache_misses,
+        "ticks": machine.ticks,
+        "instructions": instructions,
+        "cache_hits": machine.cache_hits,
+        "cache_misses": machine.cache_misses,
         **({"overruns": machine.overruns} if machine.overruns else {}),
         "trace_snippet": [selected[tick] for tick in sorted(selected)],
     }
@@ -105,9 +109,11 @@ def tick_events(machine, schedule):
 
 def trace_line(machine, previous, events):
     suffix = "  " + " ".join(events) if events else ""
-    return (f"{machine.ticks:6}  {previous.name}->{machine.state.name}  "
-            f"IP={machine.ip:#06x} ACC={machine.acc:#010x} SP={machine.sp:#07x} "
-            f"IRQ={int(machine.cu.in_interrupt)} OUT={len(machine.output)}{suffix}")
+    return (
+        f"{machine.ticks:6}  {previous.name}->{machine.state.name}  "
+        f"IP={machine.ip:#06x} ACC={machine.acc:#010x} SP={machine.sp:#07x} "
+        f"IRQ={int(machine.cu.in_interrupt)} OUT={len(machine.output)}{suffix}"
+    )
 
 
 class LiteralBlock(str):
@@ -168,8 +174,9 @@ class GoldenTests(unittest.TestCase):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--case", choices=CASES, action="append", help="repeat to select several examples")
-    parser.add_argument("--cache", choices=("on", "off", "both"),
-                        help="apply the selected cache mode to every requested example")
+    parser.add_argument(
+        "--cache", choices=("on", "off", "both"), help="apply the selected cache mode to every requested example"
+    )
     parser.add_argument("--update", action="store_true")
     args, remaining = parser.parse_known_args()
     GoldenTests.selected = tuple(variants(args.case or CASES, args.cache))

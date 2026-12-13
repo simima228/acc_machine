@@ -1,0 +1,186 @@
+source: |
+  (defun factorial (n)
+    (if (<= n 1) 1 (* n (factorial (- n 1)))))
+  (print-int (factorial 5))
+input: []
+output: '120'
+listing: |
+  .text
+  .main:
+  0x0000  01 00 00 00 05  LOAD_IMM 0x0005
+  0x0005  0e              PUSH
+  0x0006  12 00 00 01 59  CALL 0x0159  ; factorial
+  0x000B  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0010  0f              POP
+  0x0011  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x0016  0e              PUSH
+  0x0017  12 00 00 00 d7  CALL 0x00D7  ; print-int
+  0x001C  0f              POP
+  0x001D  2b              HALT
+  print-digits:
+  0x001E  01 00 00 00 00  LOAD_IMM 0x0000
+  0x0023  0e              PUSH
+  0x0024  10 00 00 00 08  LD_SP 0x0008
+  0x0029  0e              PUSH
+  0x002A  01 00 00 00 0a  LOAD_IMM 0x000A
+  0x002F  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0034  0f              POP
+  0x0035  1c 00 88        REM 0x0088
+  0x0038  02 00 00 00 88  STORE_ADDR 0x0088
+  0x003D  0f              POP
+  0x003E  05 00 88        SUB 0x0088
+  0x0041  0e              PUSH
+  0x0042  10 00 00 00 08  LD_SP 0x0008
+  0x0047  0e              PUSH
+  0x0048  01 ff ff ff f6  LOAD_IMM 0xFFFFFFF6
+  0x004D  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0052  0f              POP
+  0x0053  05 00 88        SUB 0x0088
+  0x0056  09 00 00 00 74  BEQZ 0x0074  ; .cmp_true_3
+  0x005B  27 00 00 00 6a  BVS 0x006A  ; .cmp_overflow_4
+  0x0060  26 00 00 00 74  BLTZ 0x0074  ; .cmp_true_3
+  0x0065  08 00 00 00 ad  JMP 0x00AD  ; .else_1
+  .cmp_overflow_4:
+  0x006A  26 00 00 00 ad  BLTZ 0x00AD  ; .else_1
+  0x006F  08 00 00 00 74  JMP 0x0074  ; .cmp_true_3
+  .cmp_true_3:
+  0x0074  10 00 00 00 08  LD_SP 0x0008
+  0x0079  0e              PUSH
+  0x007A  10 00 00 00 04  LD_SP 0x0004
+  0x007F  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0084  0f              POP
+  0x0085  04 00 88        ADD 0x0088
+  0x0088  0e              PUSH
+  0x0089  01 00 00 00 0a  LOAD_IMM 0x000A
+  0x008E  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0093  0f              POP
+  0x0094  1b 00 88        DIV 0x0088
+  0x0097  0e              PUSH
+  0x0098  12 00 00 00 1e  CALL 0x001E  ; print-digits
+  0x009D  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00A2  0f              POP
+  0x00A3  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x00A8  08 00 00 00 b2  JMP 0x00B2  ; .if_end_2
+  .else_1:
+  0x00AD  01 00 00 00 00  LOAD_IMM 0x0000
+  .if_end_2:
+  0x00B2  01 00 00 00 30  LOAD_IMM 0x0030
+  0x00B7  0e              PUSH
+  0x00B8  10 00 00 00 04  LD_SP 0x0004
+  0x00BD  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00C2  0f              POP
+  0x00C3  04 00 88        ADD 0x0088
+  0x00C6  02 00 00 00 84  STORE_ADDR 0x0084
+  0x00CB  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00D0  0f              POP
+  0x00D1  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x00D6  13              RET
+  print-int:
+  0x00D7  10 00 00 00 04  LD_SP 0x0004
+  0x00DC  0e              PUSH
+  0x00DD  01 00 00 00 00  LOAD_IMM 0x0000
+  0x00E2  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00E7  0f              POP
+  0x00E8  05 00 88        SUB 0x0088
+  0x00EB  09 00 00 01 2e  BEQZ 0x012E  ; .else_5
+  0x00F0  27 00 00 00 ff  BVS 0x00FF  ; .cmp_overflow_8
+  0x00F5  26 00 00 01 09  BLTZ 0x0109  ; .cmp_true_7
+  0x00FA  08 00 00 01 2e  JMP 0x012E  ; .else_5
+  .cmp_overflow_8:
+  0x00FF  26 00 00 01 2e  BLTZ 0x012E  ; .else_5
+  0x0104  08 00 00 01 09  JMP 0x0109  ; .cmp_true_7
+  .cmp_true_7:
+  0x0109  01 00 00 00 2d  LOAD_IMM 0x002D
+  0x010E  02 00 00 00 84  STORE_ADDR 0x0084
+  0x0113  10 00 00 00 04  LD_SP 0x0004
+  0x0118  0e              PUSH
+  0x0119  12 00 00 00 1e  CALL 0x001E  ; print-digits
+  0x011E  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0123  0f              POP
+  0x0124  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x0129  08 00 00 01 53  JMP 0x0153  ; .if_end_6
+  .else_5:
+  0x012E  01 00 00 00 00  LOAD_IMM 0x0000
+  0x0133  0e              PUSH
+  0x0134  10 00 00 00 08  LD_SP 0x0008
+  0x0139  02 00 00 00 88  STORE_ADDR 0x0088
+  0x013E  0f              POP
+  0x013F  05 00 88        SUB 0x0088
+  0x0142  0e              PUSH
+  0x0143  12 00 00 00 1e  CALL 0x001E  ; print-digits
+  0x0148  02 00 00 00 88  STORE_ADDR 0x0088
+  0x014D  0f              POP
+  0x014E  03 00 00 00 88  LOAD_ADDR 0x0088
+  .if_end_6:
+  0x0153  10 00 00 00 04  LD_SP 0x0004
+  0x0158  13              RET
+  factorial:
+  0x0159  10 00 00 00 04  LD_SP 0x0004
+  0x015E  0e              PUSH
+  0x015F  01 00 00 00 01  LOAD_IMM 0x0001
+  0x0164  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0169  0f              POP
+  0x016A  05 00 88        SUB 0x0088
+  0x016D  09 00 00 01 8b  BEQZ 0x018B  ; .cmp_true_11
+  0x0172  27 00 00 01 81  BVS 0x0181  ; .cmp_overflow_12
+  0x0177  26 00 00 01 8b  BLTZ 0x018B  ; .cmp_true_11
+  0x017C  08 00 00 01 95  JMP 0x0195  ; .else_9
+  .cmp_overflow_12:
+  0x0181  26 00 00 01 95  BLTZ 0x0195  ; .else_9
+  0x0186  08 00 00 01 8b  JMP 0x018B  ; .cmp_true_11
+  .cmp_true_11:
+  0x018B  01 00 00 00 01  LOAD_IMM 0x0001
+  0x0190  08 00 00 01 c9  JMP 0x01C9  ; .if_end_10
+  .else_9:
+  0x0195  10 00 00 00 04  LD_SP 0x0004
+  0x019A  0e              PUSH
+  0x019B  10 00 00 00 08  LD_SP 0x0008
+  0x01A0  0e              PUSH
+  0x01A1  01 00 00 00 01  LOAD_IMM 0x0001
+  0x01A6  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01AB  0f              POP
+  0x01AC  05 00 88        SUB 0x0088
+  0x01AF  0e              PUSH
+  0x01B0  12 00 00 01 59  CALL 0x0159  ; factorial
+  0x01B5  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01BA  0f              POP
+  0x01BB  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x01C0  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01C5  0f              POP
+  0x01C6  1a 00 88        MUL 0x0088
+  .if_end_10:
+  0x01C9  13              RET
+  .data
+cache_enabled: true
+ticks: 1925
+instructions: 283
+cache_hits: 106
+cache_misses: 17
+trace_snippet:
+- '     1  FETCH->EXEC  IP=0x0005 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     2  EXEC->FETCH  IP=0x0005 ACC=0x00000005 SP=0x10000 IRQ=0 OUT=0'
+- '     3  FETCH->EXEC  IP=0x0006 ACC=0x00000005 SP=0x10000 IRQ=0 OUT=0'
+- '     4  EXEC->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '     5  MEM_WRITE->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '     6  MEM_WRITE->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '     7  MEM_WRITE->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '     8  MEM_WRITE->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '     9  MEM_WRITE->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '    10  MEM_WRITE->MEM_WRITE  IP=0x0006 ACC=0x00000005 SP=0x0fffc IRQ=0 OUT=0'
+- '    29  MEM_READ->MEM_READ  IP=0x015e ACC=0x00000005 SP=0x0fff8 IRQ=0 OUT=0  CACHE_MISS[0xfffc]'
+- '    69  MEM_READ->MEM_READ  IP=0x016a ACC=0x00000001 SP=0x0fff4 IRQ=0 OUT=0  CACHE_MISS[0xfff4]'
+- '   105  MEM_READ->WRITEBACK  IP=0x019a ACC=0x00000004 SP=0x0fff8 IRQ=0 OUT=0  CACHE_HIT[0xfffc]'
+- '   121  MEM_READ->WRITEBACK  IP=0x01a0 ACC=0x00000005 SP=0x0fff4 IRQ=0 OUT=0  CACHE_HIT[0xfffc]'
+- '  1693  MEM_WRITE->FETCH  IP=0x00cb ACC=0x00000031 SP=0x0ffd4 IRQ=0 OUT=1  WRITE[0x84]=0x31'
+- '  1780  MEM_WRITE->FETCH  IP=0x00cb ACC=0x00000032 SP=0x0ffe0 IRQ=0 OUT=2  WRITE[0x84]=0x32'
+- '  1867  MEM_WRITE->FETCH  IP=0x00cb ACC=0x00000030 SP=0x0ffec IRQ=0 OUT=3  WRITE[0x84]=0x30'
+- '  1916  FETCH->EXEC  IP=0x0159 ACC=0x00000078 SP=0x0fff8 IRQ=0 OUT=3'
+- '  1917  EXEC->MEM_READ  IP=0x0159 ACC=0x00000078 SP=0x0fff8 IRQ=0 OUT=3'
+- '  1918  MEM_READ->WRITEBACK  IP=0x0159 ACC=0x00000078 SP=0x0fff8 IRQ=0 OUT=3'
+- '  1919  WRITEBACK->FETCH  IP=0x001c ACC=0x00000078 SP=0x0fffc IRQ=0 OUT=3'
+- '  1920  FETCH->EXEC  IP=0x001d ACC=0x00000078 SP=0x0fffc IRQ=0 OUT=3'
+- '  1921  EXEC->MEM_READ  IP=0x001d ACC=0x00000078 SP=0x0fffc IRQ=0 OUT=3'
+- '  1922  MEM_READ->WRITEBACK  IP=0x001d ACC=0x00000078 SP=0x0fffc IRQ=0 OUT=3'
+- '  1923  WRITEBACK->FETCH  IP=0x001d ACC=0x00000078 SP=0x10000 IRQ=0 OUT=3'
+- '  1924  FETCH->EXEC  IP=0x001e ACC=0x00000078 SP=0x10000 IRQ=0 OUT=3'
+- '  1925  EXEC->HALTED  IP=0x001e ACC=0x00000078 SP=0x10000 IRQ=0 OUT=3'

@@ -1,0 +1,442 @@
+source: |
+  (defvar n 0)
+  (defvar negative 0)
+  (defvar ready 0)
+  (on-input
+    (let ((c (read-byte)))
+      (if (= c 10) (setq ready 1)
+          (if (= c 45) (setq negative 1)
+              (setq n (+ (* n 10) (- c 48)))))))
+  (enable-input)
+  (while (= ready 0) 0)
+
+  (defun collatz-length (low)
+    (if (<= low 0) -1
+        (let ((high 0) (steps 0))
+          (while (logior high (!= low 1))
+            (if (logand low 1)
+                ; Split low into 16-bit digits to carry into high.
+                (let ((bottom (+ (* (logand low 65535) 3) 1)))
+                  (let ((top (+ (* (logand (shiftr low 16) 65535) 3)
+                                (shiftr bottom 16))))
+                    (setq low (logior (shiftl top 16) (logand bottom 65535)))
+                    (setq high (+ (* high 3) (shiftr top 16)))))
+                (progn
+                  (setq low (logior (logand (shiftr low 1) 2147483647)
+                                    (shiftl (logand high 1) 31)))
+                  (setq high (logand (shiftr high 1) 2147483647))))
+            (setq steps (+ steps 1)))
+          steps)))
+  (print-int (if negative -1 (collatz-length n)))
+input:
+- [10, 54]
+- [32, 10]
+output: '8'
+listing: |
+  .text
+  0x0000  08 00 00 00 e0  JMP 0x00E0  ; .main
+  .on_input:
+  0x0040  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x0045  0e              PUSH
+  0x0046  03 00 00 00 80  LOAD_ADDR 0x0080
+  0x004B  0e              PUSH
+  0x004C  0e              PUSH
+  0x004D  01 00 00 00 0a  LOAD_IMM 0x000A
+  0x0052  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0057  0f              POP
+  0x0058  05 00 88        SUB 0x0088
+  0x005B  23 00 00 00 6f  BNEZ 0x006F  ; .else_1
+  0x0060  01 00 00 00 01  LOAD_IMM 0x0001
+  0x0065  02 00 00 00 94  STORE_ADDR 0x0094
+  0x006A  08 00 00 00 ce  JMP 0x00CE  ; .if_end_4, .if_end_2
+  .else_1:
+  0x006F  10 00 00 00 00  LD_SP 0x0000
+  0x0074  0e              PUSH
+  0x0075  01 00 00 00 2d  LOAD_IMM 0x002D
+  0x007A  02 00 00 00 88  STORE_ADDR 0x0088
+  0x007F  0f              POP
+  0x0080  05 00 88        SUB 0x0088
+  0x0083  23 00 00 00 97  BNEZ 0x0097  ; .else_3
+  0x0088  01 00 00 00 01  LOAD_IMM 0x0001
+  0x008D  02 00 00 00 90  STORE_ADDR 0x0090
+  0x0092  08 00 00 00 ce  JMP 0x00CE  ; .if_end_4, .if_end_2
+  .else_3:
+  0x0097  03 00 00 00 8c  LOAD_ADDR 0x008C
+  0x009C  0e              PUSH
+  0x009D  01 00 00 00 0a  LOAD_IMM 0x000A
+  0x00A2  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00A7  0f              POP
+  0x00A8  1a 00 88        MUL 0x0088
+  0x00AB  0e              PUSH
+  0x00AC  10 00 00 00 04  LD_SP 0x0004
+  0x00B1  0e              PUSH
+  0x00B2  01 00 00 00 30  LOAD_IMM 0x0030
+  0x00B7  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00BC  0f              POP
+  0x00BD  05 00 88        SUB 0x0088
+  0x00C0  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00C5  0f              POP
+  0x00C6  04 00 88        ADD 0x0088
+  0x00C9  02 00 00 00 8c  STORE_ADDR 0x008C
+  .if_end_4:
+  .if_end_2:
+  0x00CE  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00D3  0f              POP
+  0x00D4  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x00D9  0f              POP
+  0x00DA  02 00 00 00 88  STORE_ADDR 0x0088
+  0x00DF  14              IRET
+  .main:
+  0x00E0  01 00 00 00 00  LOAD_IMM 0x0000
+  0x00E5  02 00 00 00 8c  STORE_ADDR 0x008C
+  0x00EA  01 00 00 00 00  LOAD_IMM 0x0000
+  0x00EF  02 00 00 00 90  STORE_ADDR 0x0090
+  0x00F4  01 00 00 00 00  LOAD_IMM 0x0000
+  0x00F9  02 00 00 00 94  STORE_ADDR 0x0094
+  0x00FE  01 00 00 00 00  LOAD_IMM 0x0000
+  0x0103  15              EI
+  .while_start_5:
+  0x0104  03 00 00 00 94  LOAD_ADDR 0x0094
+  0x0109  0e              PUSH
+  0x010A  01 00 00 00 00  LOAD_IMM 0x0000
+  0x010F  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0114  0f              POP
+  0x0115  05 00 88        SUB 0x0088
+  0x0118  23 00 00 01 27  BNEZ 0x0127  ; .while_end_6
+  0x011D  01 00 00 00 00  LOAD_IMM 0x0000
+  0x0122  08 00 00 01 04  JMP 0x0104  ; .while_start_5
+  .while_end_6:
+  0x0127  03 00 00 00 90  LOAD_ADDR 0x0090
+  0x012C  09 00 00 01 3b  BEQZ 0x013B  ; .else_7
+  0x0131  01 ff ff ff ff  LOAD_IMM 0xFFFFFFFF
+  0x0136  08 00 00 01 51  JMP 0x0151  ; .if_end_8
+  .else_7:
+  0x013B  03 00 00 00 8c  LOAD_ADDR 0x008C
+  0x0140  0e              PUSH
+  0x0141  12 00 00 02 94  CALL 0x0294  ; collatz-length
+  0x0146  02 00 00 00 88  STORE_ADDR 0x0088
+  0x014B  0f              POP
+  0x014C  03 00 00 00 88  LOAD_ADDR 0x0088
+  .if_end_8:
+  0x0151  0e              PUSH
+  0x0152  12 00 00 02 12  CALL 0x0212  ; print-int
+  0x0157  0f              POP
+  0x0158  2b              HALT
+  print-digits:
+  0x0159  01 00 00 00 00  LOAD_IMM 0x0000
+  0x015E  0e              PUSH
+  0x015F  10 00 00 00 08  LD_SP 0x0008
+  0x0164  0e              PUSH
+  0x0165  01 00 00 00 0a  LOAD_IMM 0x000A
+  0x016A  02 00 00 00 88  STORE_ADDR 0x0088
+  0x016F  0f              POP
+  0x0170  1c 00 88        REM 0x0088
+  0x0173  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0178  0f              POP
+  0x0179  05 00 88        SUB 0x0088
+  0x017C  0e              PUSH
+  0x017D  10 00 00 00 08  LD_SP 0x0008
+  0x0182  0e              PUSH
+  0x0183  01 ff ff ff f6  LOAD_IMM 0xFFFFFFF6
+  0x0188  02 00 00 00 88  STORE_ADDR 0x0088
+  0x018D  0f              POP
+  0x018E  05 00 88        SUB 0x0088
+  0x0191  09 00 00 01 af  BEQZ 0x01AF  ; .cmp_true_11
+  0x0196  27 00 00 01 a5  BVS 0x01A5  ; .cmp_overflow_12
+  0x019B  26 00 00 01 af  BLTZ 0x01AF  ; .cmp_true_11
+  0x01A0  08 00 00 01 e8  JMP 0x01E8  ; .else_9
+  .cmp_overflow_12:
+  0x01A5  26 00 00 01 e8  BLTZ 0x01E8  ; .else_9
+  0x01AA  08 00 00 01 af  JMP 0x01AF  ; .cmp_true_11
+  .cmp_true_11:
+  0x01AF  10 00 00 00 08  LD_SP 0x0008
+  0x01B4  0e              PUSH
+  0x01B5  10 00 00 00 04  LD_SP 0x0004
+  0x01BA  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01BF  0f              POP
+  0x01C0  04 00 88        ADD 0x0088
+  0x01C3  0e              PUSH
+  0x01C4  01 00 00 00 0a  LOAD_IMM 0x000A
+  0x01C9  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01CE  0f              POP
+  0x01CF  1b 00 88        DIV 0x0088
+  0x01D2  0e              PUSH
+  0x01D3  12 00 00 01 59  CALL 0x0159  ; print-digits
+  0x01D8  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01DD  0f              POP
+  0x01DE  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x01E3  08 00 00 01 ed  JMP 0x01ED  ; .if_end_10
+  .else_9:
+  0x01E8  01 00 00 00 00  LOAD_IMM 0x0000
+  .if_end_10:
+  0x01ED  01 00 00 00 30  LOAD_IMM 0x0030
+  0x01F2  0e              PUSH
+  0x01F3  10 00 00 00 04  LD_SP 0x0004
+  0x01F8  02 00 00 00 88  STORE_ADDR 0x0088
+  0x01FD  0f              POP
+  0x01FE  04 00 88        ADD 0x0088
+  0x0201  02 00 00 00 84  STORE_ADDR 0x0084
+  0x0206  02 00 00 00 88  STORE_ADDR 0x0088
+  0x020B  0f              POP
+  0x020C  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x0211  13              RET
+  print-int:
+  0x0212  10 00 00 00 04  LD_SP 0x0004
+  0x0217  0e              PUSH
+  0x0218  01 00 00 00 00  LOAD_IMM 0x0000
+  0x021D  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0222  0f              POP
+  0x0223  05 00 88        SUB 0x0088
+  0x0226  09 00 00 02 69  BEQZ 0x0269  ; .else_13
+  0x022B  27 00 00 02 3a  BVS 0x023A  ; .cmp_overflow_16
+  0x0230  26 00 00 02 44  BLTZ 0x0244  ; .cmp_true_15
+  0x0235  08 00 00 02 69  JMP 0x0269  ; .else_13
+  .cmp_overflow_16:
+  0x023A  26 00 00 02 69  BLTZ 0x0269  ; .else_13
+  0x023F  08 00 00 02 44  JMP 0x0244  ; .cmp_true_15
+  .cmp_true_15:
+  0x0244  01 00 00 00 2d  LOAD_IMM 0x002D
+  0x0249  02 00 00 00 84  STORE_ADDR 0x0084
+  0x024E  10 00 00 00 04  LD_SP 0x0004
+  0x0253  0e              PUSH
+  0x0254  12 00 00 01 59  CALL 0x0159  ; print-digits
+  0x0259  02 00 00 00 88  STORE_ADDR 0x0088
+  0x025E  0f              POP
+  0x025F  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x0264  08 00 00 02 8e  JMP 0x028E  ; .if_end_14
+  .else_13:
+  0x0269  01 00 00 00 00  LOAD_IMM 0x0000
+  0x026E  0e              PUSH
+  0x026F  10 00 00 00 08  LD_SP 0x0008
+  0x0274  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0279  0f              POP
+  0x027A  05 00 88        SUB 0x0088
+  0x027D  0e              PUSH
+  0x027E  12 00 00 01 59  CALL 0x0159  ; print-digits
+  0x0283  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0288  0f              POP
+  0x0289  03 00 00 00 88  LOAD_ADDR 0x0088
+  .if_end_14:
+  0x028E  10 00 00 00 04  LD_SP 0x0004
+  0x0293  13              RET
+  collatz-length:
+  0x0294  10 00 00 00 04  LD_SP 0x0004
+  0x0299  0e              PUSH
+  0x029A  01 00 00 00 00  LOAD_IMM 0x0000
+  0x029F  02 00 00 00 88  STORE_ADDR 0x0088
+  0x02A4  0f              POP
+  0x02A5  05 00 88        SUB 0x0088
+  0x02A8  09 00 00 02 c6  BEQZ 0x02C6  ; .cmp_true_19
+  0x02AD  27 00 00 02 bc  BVS 0x02BC  ; .cmp_overflow_20
+  0x02B2  26 00 00 02 c6  BLTZ 0x02C6  ; .cmp_true_19
+  0x02B7  08 00 00 02 d0  JMP 0x02D0  ; .else_17
+  .cmp_overflow_20:
+  0x02BC  26 00 00 02 d0  BLTZ 0x02D0  ; .else_17
+  0x02C1  08 00 00 02 c6  JMP 0x02C6  ; .cmp_true_19
+  .cmp_true_19:
+  0x02C6  01 ff ff ff ff  LOAD_IMM 0xFFFFFFFF
+  0x02CB  08 00 00 04 cd  JMP 0x04CD  ; .if_end_18
+  .else_17:
+  0x02D0  01 00 00 00 00  LOAD_IMM 0x0000
+  0x02D5  0e              PUSH
+  0x02D6  01 00 00 00 00  LOAD_IMM 0x0000
+  0x02DB  0e              PUSH
+  .while_start_21:
+  0x02DC  10 00 00 00 04  LD_SP 0x0004
+  0x02E1  0e              PUSH
+  0x02E2  10 00 00 00 10  LD_SP 0x0010
+  0x02E7  0e              PUSH
+  0x02E8  01 00 00 00 01  LOAD_IMM 0x0001
+  0x02ED  02 00 00 00 88  STORE_ADDR 0x0088
+  0x02F2  0f              POP
+  0x02F3  05 00 88        SUB 0x0088
+  0x02F6  09 00 00 03 05  BEQZ 0x0305  ; .cmp_false_23
+  0x02FB  01 00 00 00 01  LOAD_IMM 0x0001
+  0x0300  08 00 00 03 0a  JMP 0x030A  ; .cmp_end_24
+  .cmp_false_23:
+  0x0305  01 00 00 00 00  LOAD_IMM 0x0000
+  .cmp_end_24:
+  0x030A  02 00 00 00 88  STORE_ADDR 0x0088
+  0x030F  0f              POP
+  0x0310  07 00 88        OR 0x0088
+  0x0313  09 00 00 04 bc  BEQZ 0x04BC  ; .while_end_22
+  0x0318  10 00 00 00 0c  LD_SP 0x000C
+  0x031D  0e              PUSH
+  0x031E  01 00 00 00 01  LOAD_IMM 0x0001
+  0x0323  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0328  0f              POP
+  0x0329  06 00 88        AND 0x0088
+  0x032C  09 00 00 04 2d  BEQZ 0x042D  ; .else_25
+  0x0331  10 00 00 00 0c  LD_SP 0x000C
+  0x0336  0e              PUSH
+  0x0337  01 00 00 ff ff  LOAD_IMM 0xFFFF
+  0x033C  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0341  0f              POP
+  0x0342  06 00 88        AND 0x0088
+  0x0345  0e              PUSH
+  0x0346  01 00 00 00 03  LOAD_IMM 0x0003
+  0x034B  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0350  0f              POP
+  0x0351  1a 00 88        MUL 0x0088
+  0x0354  04 00 98        ADD 0x0098
+  0x0357  0e              PUSH
+  0x0358  10 00 00 00 10  LD_SP 0x0010
+  0x035D  0e              PUSH
+  0x035E  01 00 00 00 10  LOAD_IMM 0x0010
+  0x0363  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0368  0f              POP
+  0x0369  1e 00 88        SHIFTR 0x0088
+  0x036C  0e              PUSH
+  0x036D  01 00 00 ff ff  LOAD_IMM 0xFFFF
+  0x0372  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0377  0f              POP
+  0x0378  06 00 88        AND 0x0088
+  0x037B  0e              PUSH
+  0x037C  01 00 00 00 03  LOAD_IMM 0x0003
+  0x0381  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0386  0f              POP
+  0x0387  1a 00 88        MUL 0x0088
+  0x038A  0e              PUSH
+  0x038B  10 00 00 00 04  LD_SP 0x0004
+  0x0390  0e              PUSH
+  0x0391  01 00 00 00 10  LOAD_IMM 0x0010
+  0x0396  02 00 00 00 88  STORE_ADDR 0x0088
+  0x039B  0f              POP
+  0x039C  1e 00 88        SHIFTR 0x0088
+  0x039F  02 00 00 00 88  STORE_ADDR 0x0088
+  0x03A4  0f              POP
+  0x03A5  04 00 88        ADD 0x0088
+  0x03A8  0e              PUSH
+  0x03A9  0e              PUSH
+  0x03AA  01 00 00 00 10  LOAD_IMM 0x0010
+  0x03AF  02 00 00 00 88  STORE_ADDR 0x0088
+  0x03B4  0f              POP
+  0x03B5  1d 00 88        SHIFTL 0x0088
+  0x03B8  0e              PUSH
+  0x03B9  10 00 00 00 08  LD_SP 0x0008
+  0x03BE  0e              PUSH
+  0x03BF  01 00 00 ff ff  LOAD_IMM 0xFFFF
+  0x03C4  02 00 00 00 88  STORE_ADDR 0x0088
+  0x03C9  0f              POP
+  0x03CA  06 00 88        AND 0x0088
+  0x03CD  02 00 00 00 88  STORE_ADDR 0x0088
+  0x03D2  0f              POP
+  0x03D3  07 00 88        OR 0x0088
+  0x03D6  11 00 00 00 14  ST_SP 0x0014
+  0x03DB  10 00 00 00 0c  LD_SP 0x000C
+  0x03E0  0e              PUSH
+  0x03E1  01 00 00 00 03  LOAD_IMM 0x0003
+  0x03E6  02 00 00 00 88  STORE_ADDR 0x0088
+  0x03EB  0f              POP
+  0x03EC  1a 00 88        MUL 0x0088
+  0x03EF  0e              PUSH
+  0x03F0  10 00 00 00 04  LD_SP 0x0004
+  0x03F5  0e              PUSH
+  0x03F6  01 00 00 00 10  LOAD_IMM 0x0010
+  0x03FB  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0400  0f              POP
+  0x0401  1e 00 88        SHIFTR 0x0088
+  0x0404  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0409  0f              POP
+  0x040A  04 00 88        ADD 0x0088
+  0x040D  11 00 00 00 0c  ST_SP 0x000C
+  0x0412  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0417  0f              POP
+  0x0418  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x041D  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0422  0f              POP
+  0x0423  03 00 00 00 88  LOAD_ADDR 0x0088
+  0x0428  08 00 00 04 aa  JMP 0x04AA  ; .if_end_26
+  .else_25:
+  0x042D  10 00 00 00 0c  LD_SP 0x000C
+  0x0432  0e              PUSH
+  0x0433  01 00 00 00 01  LOAD_IMM 0x0001
+  0x0438  02 00 00 00 88  STORE_ADDR 0x0088
+  0x043D  0f              POP
+  0x043E  1e 00 88        SHIFTR 0x0088
+  0x0441  0e              PUSH
+  0x0442  01 7f ff ff ff  LOAD_IMM 0x7FFFFFFF
+  0x0447  02 00 00 00 88  STORE_ADDR 0x0088
+  0x044C  0f              POP
+  0x044D  06 00 88        AND 0x0088
+  0x0450  0e              PUSH
+  0x0451  10 00 00 00 08  LD_SP 0x0008
+  0x0456  0e              PUSH
+  0x0457  01 00 00 00 01  LOAD_IMM 0x0001
+  0x045C  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0461  0f              POP
+  0x0462  06 00 88        AND 0x0088
+  0x0465  0e              PUSH
+  0x0466  01 00 00 00 1f  LOAD_IMM 0x001F
+  0x046B  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0470  0f              POP
+  0x0471  1d 00 88        SHIFTL 0x0088
+  0x0474  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0479  0f              POP
+  0x047A  07 00 88        OR 0x0088
+  0x047D  11 00 00 00 0c  ST_SP 0x000C
+  0x0482  10 00 00 00 04  LD_SP 0x0004
+  0x0487  0e              PUSH
+  0x0488  01 00 00 00 01  LOAD_IMM 0x0001
+  0x048D  02 00 00 00 88  STORE_ADDR 0x0088
+  0x0492  0f              POP
+  0x0493  1e 00 88        SHIFTR 0x0088
+  0x0496  0e              PUSH
+  0x0497  01 7f ff ff ff  LOAD_IMM 0x7FFFFFFF
+  0x049C  02 00 00 00 88  STORE_ADDR 0x0088
+  0x04A1  0f              POP
+  0x04A2  06 00 88        AND 0x0088
+  0x04A5  11 00 00 00 04  ST_SP 0x0004
+  .if_end_26:
+  0x04AA  10 00 00 00 00  LD_SP 0x0000
+  0x04AF  04 00 98        ADD 0x0098
+  0x04B2  11 00 00 00 00  ST_SP 0x0000
+  0x04B7  08 00 00 02 dc  JMP 0x02DC  ; .while_start_21
+  .while_end_22:
+  0x04BC  10 00 00 00 00  LD_SP 0x0000
+  0x04C1  02 00 00 00 88  STORE_ADDR 0x0088
+  0x04C6  0f              POP
+  0x04C7  0f              POP
+  0x04C8  03 00 00 00 88  LOAD_ADDR 0x0088
+  .if_end_18:
+  0x04CD  13              RET
+  .data
+  0x0090  00 00 00 00 00 00 00 00 00 00 00 01
+cache_enabled: true
+ticks: 5103
+instructions: 780
+cache_hits: 320
+cache_misses: 13
+trace_snippet:
+- '     1  FETCH->EXEC  IP=0x0005 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     2  EXEC->FETCH  IP=0x00e0 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     3  FETCH->EXEC  IP=0x00e5 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     4  EXEC->FETCH  IP=0x00e5 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     5  FETCH->EXEC  IP=0x00ea ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     6  EXEC->MEM_WRITE  IP=0x00ea ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     7  MEM_WRITE->MEM_WRITE  IP=0x00ea ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     8  MEM_WRITE->MEM_WRITE  IP=0x00ea ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '     9  MEM_WRITE->MEM_WRITE  IP=0x00ea ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0'
+- '    10  MEM_WRITE->MEM_WRITE  IP=0x00ea ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0  INPUT=0x36'
+- '    32  EXEC->FETCH  IP=0x00f9 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0  INPUT=0x0a'
+- '    49  FETCH->FETCH  IP=0x0040 ACC=0x00000000 SP=0x10000 IRQ=1 OUT=0  IRQ_ENTER'
+- '    52  MEM_READ->MEM_READ  IP=0x0045 ACC=0x00000000 SP=0x10000 IRQ=1 OUT=0  CACHE_MISS[0x0088]'
+- '    78  MEM_READ->WRITEBACK  IP=0x004b ACC=0x00000000 SP=0x0fffc IRQ=1 OUT=0  READ[0x80]=0x36'
+- '   120  MEM_READ->MEM_READ  IP=0x0058 ACC=0x0000000a SP=0x0fff4 IRQ=1 OUT=0  CACHE_MISS[0xfff4]'
+- '   134  MEM_READ->WRITEBACK  IP=0x005b ACC=0x00000036 SP=0x0fff8 IRQ=1 OUT=0  CACHE_HIT[0x0088]'
+- '   180  MEM_READ->WRITEBACK  IP=0x0080 ACC=0x0000002d SP=0x0fff4 IRQ=1 OUT=0  CACHE_HIT[0xfff4]'
+- '   375  EXEC->FETCH  IP=0x0104 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0  IRQ_EXIT'
+- '   376  FETCH->FETCH  IP=0x0040 ACC=0x00000000 SP=0x10000 IRQ=1 OUT=0  IRQ_ENTER'
+- '   395  MEM_READ->WRITEBACK  IP=0x004b ACC=0x00000000 SP=0x0fffc IRQ=1 OUT=0  READ[0x80]=0x0a'
+- '   498  EXEC->FETCH  IP=0x0104 ACC=0x00000000 SP=0x10000 IRQ=0 OUT=0  IRQ_EXIT'
+- '  5045  MEM_WRITE->FETCH  IP=0x0206 ACC=0x00000038 SP=0x0ffec IRQ=0 OUT=1  WRITE[0x84]=0x38'
+- '  5094  FETCH->EXEC  IP=0x0294 ACC=0x00000008 SP=0x0fff8 IRQ=0 OUT=1'
+- '  5095  EXEC->MEM_READ  IP=0x0294 ACC=0x00000008 SP=0x0fff8 IRQ=0 OUT=1'
+- '  5096  MEM_READ->WRITEBACK  IP=0x0294 ACC=0x00000008 SP=0x0fff8 IRQ=0 OUT=1'
+- '  5097  WRITEBACK->FETCH  IP=0x0157 ACC=0x00000008 SP=0x0fffc IRQ=0 OUT=1'
+- '  5098  FETCH->EXEC  IP=0x0158 ACC=0x00000008 SP=0x0fffc IRQ=0 OUT=1'
+- '  5099  EXEC->MEM_READ  IP=0x0158 ACC=0x00000008 SP=0x0fffc IRQ=0 OUT=1'
+- '  5100  MEM_READ->WRITEBACK  IP=0x0158 ACC=0x00000008 SP=0x0fffc IRQ=0 OUT=1'
+- '  5101  WRITEBACK->FETCH  IP=0x0158 ACC=0x00000008 SP=0x10000 IRQ=0 OUT=1'
+- '  5102  FETCH->EXEC  IP=0x0159 ACC=0x00000008 SP=0x10000 IRQ=0 OUT=1'
+- '  5103  EXEC->HALTED  IP=0x0159 ACC=0x00000008 SP=0x10000 IRQ=0 OUT=1'

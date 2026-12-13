@@ -23,8 +23,10 @@ def signed_word(value):
 
 
 class ALU:
-    def compute(self, a, b, mode, carry=0):
-        self.overflow = False
+    @staticmethod
+    def compute(a, b, mode, carry=0):
+        a &= 0xFFFFFFFF
+        b &= 0xFFFFFFFF
         if mode in (ALUModes.ADD, ALUModes.ADC, ALUModes.SUB, ALUModes.MUL):
             if mode is ALUModes.SUB:
                 exact = signed_word(a) - signed_word(b)
@@ -36,31 +38,31 @@ class ALU:
                 extra = carry if mode is ALUModes.ADC else 0
                 exact = signed_word(a) + signed_word(b) + extra
                 carry_out = a + b + extra > 0xFFFFFFFF
-            self.overflow = not -(1 << 31) <= exact < (1 << 31)
-            return exact & 0xFFFFFFFF, int(carry_out)
+            overflow = not -(1 << 31) <= exact < (1 << 31)
+            return exact & 0xFFFFFFFF, int(carry_out), overflow
         elif mode in (ALUModes.DIV, ALUModes.REM):
             x, y = signed_word(a), signed_word(b)
             if y == 0:
                 raise ValueError("division by zero")
             if mode is ALUModes.REM:
                 magnitude = abs(x) % abs(y)
-                return (-magnitude if x < 0 else magnitude) & 0xFFFFFFFF, 0
+                return (-magnitude if x < 0 else magnitude) & 0xFFFFFFFF, 0, False
             if x == -(1 << 31) and y == -1:
                 raise ValueError("integer overflow")
-            return (x // y) & 0xFFFFFFFF, 0
+            return (x // y) & 0xFFFFFFFF, 0, False
         elif mode is ALUModes.SHIFTL:
-            return (a << (b & 31)) & 0xFFFFFFFF, 0
+            return (a << (b & 31)) & 0xFFFFFFFF, 0, False
         elif mode is ALUModes.SHIFTR:
-            return (signed_word(a) >> (b & 31)) & 0xFFFFFFFF, 0
+            return (signed_word(a) >> (b & 31)) & 0xFFFFFFFF, 0, False
         elif mode is ALUModes.XOR:
-            return a ^ b, 0
+            return a ^ b, 0, False
         elif mode is ALUModes.NOT:
-            return (~a) & 0xFFFFFFFF, 0
+            return (~a) & 0xFFFFFFFF, 0, False
         elif mode == ALUModes.AND:
-            return (a & b) & 0xFFFFFFFF, 0
+            return (a & b) & 0xFFFFFFFF, 0, False
         elif mode == ALUModes.OR:
-            return (a | b) & 0xFFFFFFFF, 0
+            return (a | b) & 0xFFFFFFFF, 0, False
         elif mode == ALUModes.SHR:
-            return (a & 0xFFFFFFFF) >> 1, 0
+            return (a & 0xFFFFFFFF) >> 1, 0, False
         else:
             raise ValueError(f"unknown ALU mode {mode}")

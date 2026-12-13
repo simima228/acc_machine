@@ -3,7 +3,6 @@ from enum import IntEnum, unique
 
 @unique
 class Opcode(IntEnum):
-    HALT = 0x00
     LOAD_IMM = 0x01
     STORE_ADDR = 0x02
     LOAD_ADDR = 0x03
@@ -46,15 +45,18 @@ class Opcode(IntEnum):
     BVC = 0x28
     BCS = 0x29
     BCC = 0x2A
+    HALT = 0x2B
+    DI = 0x2C
 
 
 IMAGE_SIGNATURE = b"AC32"
 _OPERAND_BYTES = {}
 for width, names in (
-    (0, "HALT LOAD_ACC NOT CLV CLC SHR LDB_ACC PUSH POP RET IRET EI"),
+    (0, "HALT LOAD_ACC NOT CLV CLC SHR LDB_ACC PUSH POP RET IRET EI DI"),
     (1, "LOAD STORE"),
     (2, "ADD SUB MUL DIV REM SHIFTL SHIFTR AND OR XOR ADC"),
-    (4, "LOAD_IMM LOAD_ADDR STORE_ADDR STORE_IND JMP BEQZ BNEZ BGTZ BGEZ BLTZ BVS BVC BCS BCC STB_IND LD_SP ST_SP CALL"),
+    (4, "LOAD_IMM LOAD_ADDR"
+        " STORE_ADDR STORE_IND JMP BEQZ BNEZ BGTZ BGEZ BLTZ BVS BVC BCS BCC STB_IND LD_SP ST_SP CALL"),
 ):
     for name in names.split():
         _OPERAND_BYTES[Opcode[name]] = width
@@ -77,16 +79,23 @@ def encode_instruction(opcode, operand=None):
     return prefix + operand.to_bytes(width, "big", signed=width == 1)
 
 
-def decode_instruction(memory, ip):
+def imem_window(memory, ip):
     if not 0 <= ip < len(memory):
         raise ValueError(f"instruction address out of range: {ip:#x}")
+    return memory[ip:ip + 5]
+
+
+def format_decoder(window, ip):
     try:
-        op = Opcode(memory[ip])
+        op = Opcode(window[0])
     except ValueError:
-        raise ValueError(f"unknown opcode {memory[ip]:#04x} at {ip:#x}") from None
-    width = _OPERAND_BYTES[op]
-    end = ip + 1 + width
-    if end > len(memory):
+        raise ValueError(f"unknown opcode {window[0]:#04x} at {ip:#x}") from None
+    length = 1 + _OPERAND_BYTES[op]
+    if len(window) < length:
         raise ValueError(f"incomplete instruction at IP={ip:#x}")
-    operand = int.from_bytes(memory[ip + 1:end], "big", signed=width == 1)
-    return op, operand, width + 1
+    operand = int.from_bytes(window[1:length], "big", signed=length == 2)
+    return op, operand, length
+
+
+def decode_instruction(memory, ip):
+    return format_decoder(imem_window(memory, ip), ip)
